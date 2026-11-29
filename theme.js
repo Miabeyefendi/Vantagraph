@@ -449,6 +449,7 @@
       if (!native) continue;
       vgNative.add(name);
       VG_PROTECTED.delete(name);
+      vgDropAlias(name);
       if (given) for (const el of [...list]) if (given.has(el)) el.classList.remove(name);
       vgReclassify(name);
     }
@@ -482,34 +483,54 @@
     }
   }
 
+  // a yielded name is never given again, so its selectors stop being queried
+  let vgAliasLive = VG_ALIAS_COMPILED.slice();
+  let vgHasAlias = vgAliasLive.filter(e => e.has);
+  function vgDropAlias(name) {
+    vgAliasLive = vgAliasLive.filter(e => e.className !== name);
+    vgHasAlias = vgAliasLive.filter(e => e.has);
+  }
+
+  // one probe per added subtree: most of what Spotify adds matches nothing, and one query over
+  // the union costs a fraction of running every selector on its own
+  const VG_ANY = [...VG_ALIAS_COMPILED, ...VG_STRUCT].map(e => e.sel).join(",");
+
   function classifySubtree(root) {
-    for (const { className, sel } of VG_ALIAS_COMPILED) {
-      if (root.matches(sel)) markAlias(root, className);
+    vgQueueHasPass();
+    const self = root.matches(VG_ANY);
+    if (!self && !root.querySelector(VG_ANY)) return;
+    for (const { className, sel } of vgAliasLive) {
+      if (self && root.matches(sel)) markAlias(root, className);
       root.querySelectorAll(sel).forEach(el => markAlias(el, className));
     }
     for (const { className, sel } of VG_STRUCT) {
-      if (root.matches(sel)) root.classList.add(className);
+      if (self && root.matches(sel)) root.classList.add(className);
       root.querySelectorAll(sel).forEach(el => el.classList.add(className));
     }
-    vgQueueHasPass();
   }
 
   // :has() entries match an ancestor once its descendants arrive. Walking every added node's
   // ancestors with closest() cost ~1.8 s of CPU over a scroll of three pages (40 :has selectors
-  // tried at every level); one document pass per idle period finds the same ancestors.
-  const VG_HAS_ALIAS = VG_ALIAS_COMPILED.filter(e => e.has);
+  // tried at every level); a document pass finds the same ancestors. While the DOM keeps changing
+  // the passes are spaced VG_PASS_GAP apart, and the native-name check rides along with them.
+  const VG_PASS_GAP = 250;
   const VG_HAS_STRUCT = VG_STRUCT.filter(e => e.has);
   let vgHasQueued = false;
+  let vgHasLast = 0;
   function vgHasPass() {
     vgHasQueued = false;
-    for (const { className, sel } of VG_HAS_ALIAS) document.querySelectorAll(sel).forEach(el => markAlias(el, className));
+    vgHasLast = performance.now();
+    vgYieldToNative();
+    for (const { className, sel } of vgHasAlias) document.querySelectorAll(sel).forEach(el => markAlias(el, className));
     for (const { className, sel } of VG_HAS_STRUCT) document.querySelectorAll(sel).forEach(el => el.classList.add(className));
   }
   function vgQueueHasPass() {
     if (vgHasQueued) return;
     vgHasQueued = true;
-    if (window.requestIdleCallback) requestIdleCallback(vgHasPass, { timeout: 200 });
-    else setTimeout(vgHasPass, 100);
+    setTimeout(() => {
+      if (window.requestIdleCallback) requestIdleCallback(vgHasPass, { timeout: 200 });
+      else vgHasPass();
+    }, Math.max(0, vgHasLast + VG_PASS_GAP - performance.now()));
   }
 
   function applyStateClasses() {
@@ -560,7 +581,6 @@
       }
       if (!covered) classifySubtree(root);
     }
-    vgYieldToNative();
     applyStateClasses();
   }
 
