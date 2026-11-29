@@ -8,6 +8,19 @@ Every released version of Vantagraph, newest first. The format follows
 
 ---
 
+## [5.1.5](https://github.com/Miabeyefendi/Vantagraph/releases/tag/5.1.5) - 2026-11-29
+
+Spotify 1.3.11 and a lighter class mapper. Checked on Spotify `1.3.11.2657` with Spicetify `2.46.7`: panels,
+player bar, hearts and 37 pages look the same as on 1.3.10.
+
+### Changed
+
+- The theme does less work while Spotify redraws. Names Spicetify gives by itself are no longer queried, an added
+  piece of the page is probed once before the ~220 selectors run on it, the `:has()` pass over the document runs at
+  most once every 250 ms, and the check for names Spicetify takes over runs with that pass instead of every frame.
+  Over the same scroll through Home, Liked Songs and an album, the theme's script time went from 167 to 98 ms
+  right after launch (67 ms on a second pass). Idle cost stays at about 10 ms per 20 seconds.
+
 ## [5.1.4](https://github.com/Miabeyefendi/Vantagraph/releases/tag/5.1.4) - 2026-11-22
 
 Spotify 1.3.10 and a faster class mapper. Checked on Spotify `1.3.10.2586` with Spicetify `2.46.7`: panels, player
@@ -258,7 +271,8 @@ First public release.
 
 ---
 
-[Unreleased]: https://github.com/Miabeyefendi/Vantagraph/compare/5.1.4...HEAD
+[Unreleased]: https://github.com/Miabeyefendi/Vantagraph/compare/5.1.5...HEAD
+[5.1.5]: https://github.com/Miabeyefendi/Vantagraph/compare/5.1.4...5.1.5
 [5.1.4]: https://github.com/Miabeyefendi/Vantagraph/compare/5.1.3...5.1.4
 [5.1.3]: https://github.com/Miabeyefendi/Vantagraph/compare/5.1.2...5.1.3
 [5.1.2]: https://github.com/Miabeyefendi/Vantagraph/compare/5.1.1...5.1.2
