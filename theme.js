@@ -205,6 +205,51 @@
   const vgMacName = (name) => (VG_MAC && VG_MAC_SET.has(name) ? "vg-mac--" + name : name);
   const vgMacSel = (sel) => (VG_MAC ? sel.replace(VG_MAC_RE, (m, n) => ".vg-mac--" + n) : sel);
 
+  // `x div:has(> a > b)` asked as written makes Chrome try :has on every div of the page.
+  // Asking for `x div > a > b` and stepping back up finds the same elements far cheaper;
+  // `x div:has(+ div [y])` is found the same way, starting from y.
+  const VG_CHAIN = /^((?:[^,]*[\s>])?)div:has\(>\s*([^()+~,]+)\)$/;
+  const VG_NEXT = /^([^,]*[\s>])div:has\(\+ div (\[data-testid="[\w-]+"\])\)$/;
+  function vgPlan(parts) {
+    const rest = [];
+    const back = [];
+    for (const part of parts) {
+      let m = part.match(VG_CHAIN);
+      const steps = m && m[2].split(">").map(s => s.trim());
+      if (m && steps.every(s => !/\s/.test(s.replace(/\[[^\]]*\]/g, "")))) {
+        back.push({ find: `${m[1]}div > ${steps.join(" > ")}`, up: (el) => {
+          for (let i = 0; i < steps.length; i++) el = el.parentElement;
+          return [el];
+        } });
+      } else if ((m = part.match(VG_NEXT))) {
+        const before = `${m[1]}div`;
+        back.push({ find: m[2], up: (el) => {
+          const out = [];
+          for (let c = el.parentElement; c; c = c.parentElement) {
+            if (c.tagName === "DIV" && c.previousElementSibling?.matches(before)) out.push(c.previousElementSibling);
+          }
+          return out;
+        } });
+      } else {
+        rest.push(part);
+      }
+    }
+    return { rest: rest.join(","), back };
+  }
+
+  // every element under root (and root itself when `self`) that an entry names
+  function vgEach(entry, root, self, fn) {
+    if (entry.rest) {
+      if (self && root.matches(entry.rest)) fn(root);
+      root.querySelectorAll(entry.rest).forEach(el => fn(el));
+    }
+    for (const { find, up } of entry.back) {
+      if (self && root.matches(find)) up(root).forEach(el => fn(el));
+      root.querySelectorAll(find).forEach(el => up(el).forEach(x => fn(x)));
+    }
+  }
+
+
   // the theme's own sheets: user.css (local link or Marketplace style) and the styles
   // theme.js and its extensions add; snippets and Spotify's own CSS are not touched
   const vgMacOwnSheet = (node) => {
@@ -407,14 +452,14 @@
   };
   const VG_COMPILED = VG_CLASS_MAP.map(({ className, selectors }) => {
     const ok = selectors.map(vgMacSel).filter(validSelector);
-    return { className, sel: ok.join(","), has: ok.some(x => x.includes(":has(")) };
+    return { className, sel: ok.join(","), has: ok.some(x => x.includes(":has(")), ...vgPlan(ok) };
   }).filter(e => e.sel);
   const VG_STRUCT = VG_COMPILED.filter(e => !VG_STATE_CLASSES.has(e.className));
   const VG_STATE = VG_COMPILED.filter(e => VG_STATE_CLASSES.has(e.className));
   const VG_STRUCT_NAMES = new Set(VG_STRUCT.map(e => e.className));
   const VG_ALIAS_COMPILED = VG_LEGACY_ALIASES.map(({ name, selectors }) => {
     const ok = selectors.map(vgMacSel).filter(validSelector);
-    return { className: vgMacName(name), sel: ok.join(","), has: ok.some(x => x.includes(":has(")) };
+    return { className: vgMacName(name), sel: ok.join(","), has: ok.some(x => x.includes(":has(")), ...vgPlan(ok) };
   }).filter(e => e.sel);
   // names put back when React rewrites a className (see the observer below)
   const VG_PROTECTED = new Set([...VG_STRUCT_NAMES, ...VG_ALIAS_COMPILED.map(e => e.className), ...Object.values(VG_AREA_ALIASES)]);
@@ -493,20 +538,15 @@
 
   // one probe per added subtree: most of what Spotify adds matches nothing, and one query over
   // the union costs a fraction of running every selector on its own
-  const VG_ANY = [...VG_ALIAS_COMPILED, ...VG_STRUCT].map(e => e.sel).join(",");
+  const VG_ANY = [...VG_ALIAS_COMPILED, ...VG_STRUCT]
+    .flatMap(e => [e.rest, ...e.back.map(b => b.find)]).filter(Boolean).join(",");
 
   function classifySubtree(root) {
     vgQueueHasPass();
     const self = root.matches(VG_ANY);
     if (!self && !root.querySelector(VG_ANY)) return;
-    for (const { className, sel } of vgAliasLive) {
-      if (self && root.matches(sel)) markAlias(root, className);
-      root.querySelectorAll(sel).forEach(el => markAlias(el, className));
-    }
-    for (const { className, sel } of VG_STRUCT) {
-      if (self && root.matches(sel)) root.classList.add(className);
-      root.querySelectorAll(sel).forEach(el => el.classList.add(className));
-    }
+    for (const entry of vgAliasLive) vgEach(entry, root, self, el => markAlias(el, entry.className));
+    for (const entry of VG_STRUCT) vgEach(entry, root, self, el => el.classList.add(entry.className));
   }
 
   // :has() entries match an ancestor once its descendants arrive. Walking every added node's
@@ -521,8 +561,8 @@
     vgHasQueued = false;
     vgHasLast = performance.now();
     vgYieldToNative();
-    for (const { className, sel } of vgHasAlias) document.querySelectorAll(sel).forEach(el => markAlias(el, className));
-    for (const { className, sel } of VG_HAS_STRUCT) document.querySelectorAll(sel).forEach(el => el.classList.add(className));
+    for (const entry of vgHasAlias) vgEach(entry, document, false, el => markAlias(el, entry.className));
+    for (const entry of VG_HAS_STRUCT) vgEach(entry, document, false, el => el.classList.add(entry.className));
   }
   function vgQueueHasPass() {
     if (vgHasQueued) return;
