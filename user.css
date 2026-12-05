@@ -162,7 +162,6 @@ button[title="Lyric Miniplayer"],
   -webkit-app-region: no-drag !important;
   pointer-events: auto !important;
   position: relative;
-  z-index: 9999;
   margin: 0 !important;
   padding: 0 !important;
 }
@@ -1208,6 +1207,7 @@ button[aria-checked="true"][data-testid="add-button"] path {
    Class comes from theme.js VG_CLASS_MAP. */
 .vg-big-card > footer {
   height: calc(var(--footer-height, 5rem) + 8px + 48px) !important;
+  transform: none !important;
   will-change: auto !important;
 }
 
