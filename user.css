@@ -1555,22 +1555,25 @@ input:focus-visible~.x-toggle-indicatorWrapper {
 }
 
 /* cards: lift + shadow */
+/* .vg-card keeps its own transition and lift in the "cards" block above (those are !important),
+   so only the shadow is listed for it here */
 [data-testid="card"],
-.main-card-card,
-.vg-card {
+.main-card-card {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 [data-testid="card"]:hover,
-.main-card-card:hover,
-.vg-card:hover {
+.main-card-card:hover {
   transform: translateY(-3px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
+.vg-card:hover {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
 [data-testid="card"]:active,
-.main-card-card:active,
-.vg-card:active {
+.main-card-card:active {
   transform: translateY(-1px);
 }
 
