@@ -90,7 +90,8 @@
 
   // 3. locate volume bar via native testids
   const volumeBar = await waitForEl("[data-testid='volume-bar']");
-  const sliderContainer = await waitForEl(".volume-bar__slider-container", volumeBar);
+  // the bar's own div: its class name is added late (or not at all) on Spotify 1.3.14
+  const sliderContainer = await waitForEl(":scope > div", volumeBar);
 
   // 4. enforce 250px width
   function enforceBarWidth() {

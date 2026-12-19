@@ -422,8 +422,29 @@
   // mark the svg; the svg[data-vg-icon="..."] rule from section 4B paints the
   // mask and hides the original glyph (no inline styles, no per-svg data URI)
   function applyMaskToSvg(svg, iconData) {
-    svg.dataset.vgIcon = iconData.id;
+    let id = iconData.id;
+    if (hold && hold.btn.contains(svg)) {
+      if (!hold.id && id !== hold.from) hold.id = id;
+      id = hold.id || id;
+    }
+    svg.dataset.vgIcon = id;
   }
+
+  // Spotify 1.3.14 redraws repeat and shuffle three times per click: new state,
+  // old state again, then new (within about 200ms). Keep the first new icon
+  // through that echo, then match once more against what is really there.
+  let hold = null;
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest?.('[data-testid="control-button-repeat"], [data-testid="control-button-shuffle"]');
+    if (!btn) return;
+    if (hold) clearTimeout(hold.timer);
+    hold = { btn, from: btn.querySelector("svg")?.dataset.vgIcon, id: null };
+    hold.timer = setTimeout(() => {
+      hold = null;
+      const svg = btn.querySelector("svg");
+      if (svg) matchAndReplaceSvg(svg);
+    }, 400);
+  }, true);
 
   // match SVG paths against fingerprints; multi-path uses | separator
   // each segment startsWith-matches its corresponding <path d>; prevents collisions

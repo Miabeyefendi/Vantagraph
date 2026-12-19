@@ -191,8 +191,11 @@ button[title="Lyric Miniplayer"],
 }
 
 /* filter chips (All/Music/Podcasts) */
+/* the chips stick over the shelves while scrolling: keep them on a soft backdrop.
+   Spotify fades the element in itself, so nothing shows at the top of Home */
 .vg-home-filter-chips {
-  background-color: transparent !important;
+  background-color: color-mix(in srgb, var(--spice-main) 95%, transparent) !important;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--spice-shadow) 45%, transparent);
   border: none !important;
 }
 
