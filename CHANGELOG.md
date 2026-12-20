@@ -8,6 +8,19 @@ Every released version of Vantagraph, newest first. The format follows
 
 ---
 
+## [5.1.8](https://github.com/Miabeyefendi/Vantagraph/releases/tag/5.1.8) - 2026-12-20
+
+Spotify 1.3.14 fixes. Checked on Spotify `1.3.14.3042` with Spicetify `2.46.7`.
+
+### Fixed
+
+- Volume+ did not show up (no `%` button, no scroll wheel volume): Spotify now gets the slider's class name late,
+  and the extension kept waiting for it.
+- Repeat and shuffle flashed their previous icon after a click: Spotify redraws them new, old, new within 200 ms.
+  The first new icon is now held until that is over.
+- The All / Music / Podcasts chips floated over the covers while scrolling Home. They have a backdrop and a soft
+  shadow again.
+
 ## [5.1.7](https://github.com/Miabeyefendi/Vantagraph/releases/tag/5.1.7) - 2026-12-05
 
 Two layout fixes. Checked on Spotify `1.3.12.2781` with Spicetify `2.46.7`.
@@ -295,7 +308,8 @@ First public release.
 
 ---
 
-[Unreleased]: https://github.com/Miabeyefendi/Vantagraph/compare/5.1.7...HEAD
+[Unreleased]: https://github.com/Miabeyefendi/Vantagraph/compare/5.1.8...HEAD
+[5.1.8]: https://github.com/Miabeyefendi/Vantagraph/compare/5.1.7...5.1.8
 [5.1.7]: https://github.com/Miabeyefendi/Vantagraph/compare/5.1.6...5.1.7
 [5.1.6]: https://github.com/Miabeyefendi/Vantagraph/compare/5.1.5...5.1.6
 [5.1.5]: https://github.com/Miabeyefendi/Vantagraph/compare/5.1.4...5.1.5
